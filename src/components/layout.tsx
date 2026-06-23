@@ -240,23 +240,7 @@ export function AppHeader({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* Comprar creditos dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="hidden sm:flex gap-1">
-              <FilePlus className="h-4 w-4" />
-              Comprar creditos
-              <ChevronDown className="h-3 w-3" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem>100 creditos</DropdownMenuItem>
-            <DropdownMenuItem>500 creditos</DropdownMenuItem>
-            <DropdownMenuItem>1000 creditos</DropdownMenuItem>
-            <DropdownMenuItem>2000 creditos</DropdownMenuItem>
-            <DropdownMenuItem>5000 creditos</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+
       </div>
 
       {/* User menu */}
