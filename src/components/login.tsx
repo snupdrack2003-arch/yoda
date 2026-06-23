@@ -15,7 +15,7 @@ export function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
@@ -25,14 +25,11 @@ export function LoginPage() {
     }
 
     setLoading(true);
-    // Simulate a small delay for UX
-    setTimeout(() => {
-      const success = login(username.trim().toLowerCase(), password);
-      if (!success) {
-        setError("Usuario o contraseña incorrectos");
-      }
-      setLoading(false);
-    }, 500);
+    const success = await login(username.trim(), password);
+    if (!success) {
+      setError("Usuario o contraseña incorrectos");
+    }
+    setLoading(false);
   };
 
   return (
