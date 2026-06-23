@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,70 +28,133 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { UserPlus, Trash2, Edit, Search, Shield } from "lucide-react";
+import {
+  UserPlus,
+  Trash2,
+  Edit,
+  Search,
+  Shield,
+  Eye,
+  EyeOff,
+  Save,
+  X,
+} from "lucide-react";
+import {
+  getStoredUsers,
+  saveStoredUsers,
+  type StoredUser,
+  type UserRole,
+} from "@/lib/auth";
 
-interface Usuario {
-  id: number;
-  usuario: string;
-  nombre: string;
-  email: string;
-  creditos: number;
-  rol: string;
-  estado: string;
-}
-
-const USUARIOS_INICIALES: Usuario[] = [
-  { id: 1, usuario: "Jr9", nombre: "Administrador", email: "admin@yoda.mx", creditos: 2500, rol: "Admin", estado: "Activo" },
-  { id: 2, usuario: "MariaG", nombre: "Maria Gonzalez", email: "maria@yoda.mx", creditos: 500, rol: "Usuario", estado: "Activo" },
-  { id: 3, usuario: "CarlosL", nombre: "Carlos Lopez", email: "carlos@yoda.mx", creditos: 1000, rol: "Usuario", estado: "Activo" },
-  { id: 4, usuario: "AnaR", nombre: "Ana Ramirez", email: "ana@yoda.mx", creditos: 200, rol: "Usuario", estado: "Inactivo" },
-  { id: 5, usuario: "PedroM", nombre: "Pedro Martinez", email: "pedro@yoda.mx", creditos: 100, rol: "Usuario", estado: "Activo" },
-  { id: 6, usuario: "LauraH", nombre: "Laura Hernandez", email: "laura@yoda.mx", creditos: 750, rol: "Usuario", estado: "Activo" },
-  { id: 7, usuario: "RobertoS", nombre: "Roberto Sanchez", email: "roberto@yoda.mx", creditos: 300, rol: "Usuario", estado: "Suspendido" },
-  { id: 8, usuario: "SofiaD", nombre: "Sofia Diaz", email: "sofia@yoda.mx", creditos: 1500, rol: "Admin", estado: "Activo" },
-];
+const EMPTY_FORM = {
+  username: "",
+  nombre: "",
+  email: "",
+  password: "",
+  role: "user" as UserRole,
+};
 
 export function UsuariosForm() {
-  const [usuarios, setUsuarios] = useState<Usuario[]>(USUARIOS_INICIALES);
+  const [usuarios, setUsuarios] = useState<StoredUser[]>([]);
   const [busqueda, setBusqueda] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [nuevoUsuario, setNuevoUsuario] = useState({
-    usuario: "",
-    nombre: "",
-    email: "",
-    password: "",
-    rol: "Usuario",
-  });
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<StoredUser | null>(null);
+  const [showPass, setShowPass] = useState(false);
+  const [nuevoUsuario, setNuevoUsuario] = useState(EMPTY_FORM);
+  const [editForm, setEditForm] = useState(EMPTY_FORM);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setUsuarios(getStoredUsers());
+  }, []);
+
+  const refresh = () => setUsuarios(getStoredUsers());
 
   const usuariosFiltrados = usuarios.filter(
     (u) =>
-      u.usuario.toLowerCase().includes(busqueda.toLowerCase()) ||
+      u.username.toLowerCase().includes(busqueda.toLowerCase()) ||
       u.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
       u.email.toLowerCase().includes(busqueda.toLowerCase())
   );
 
-  const handleCrearUsuario = (e: React.FormEvent) => {
+  // ── CREATE ──
+  const handleCrear = (e: React.FormEvent) => {
     e.preventDefault();
-    const nuevo: Usuario = {
-      id: usuarios.length + 1,
-      usuario: nuevoUsuario.usuario,
+    setError("");
+    const existing = getStoredUsers();
+    if (existing.find((u) => u.username.toLowerCase() === nuevoUsuario.username.toLowerCase())) {
+      setError("Ya existe un usuario con ese nombre de usuario.");
+      return;
+    }
+    const nuevo: StoredUser = {
+      username: nuevoUsuario.username,
+      password: nuevoUsuario.password,
       nombre: nuevoUsuario.nombre,
       email: nuevoUsuario.email,
+      role: nuevoUsuario.role,
       creditos: 0,
-      rol: nuevoUsuario.rol,
       estado: "Activo",
     };
-    setUsuarios([...usuarios, nuevo]);
-    setNuevoUsuario({ usuario: "", nombre: "", email: "", password: "", rol: "Usuario" });
-    setDialogOpen(false);
+    saveStoredUsers([...existing, nuevo]);
+    refresh();
+    setNuevoUsuario(EMPTY_FORM);
+    setCreateOpen(false);
   };
 
-  const handleEliminar = (id: number) => {
-    setUsuarios(usuarios.filter((u) => u.id !== id));
+  // ── EDIT ──
+  const openEdit = (u: StoredUser) => {
+    setEditTarget(u);
+    setEditForm({
+      username: u.username,
+      nombre: u.nombre,
+      email: u.email,
+      password: u.password,
+      role: u.role,
+    });
+    setError("");
   };
 
-  const toUpper = (e: React.ChangeEvent<HTMLInputElement>) => {
-    e.target.value = e.target.value.toUpperCase();
+  const handleGuardar = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    const existing = getStoredUsers();
+    const updated = existing.map((u) =>
+      u.username === editTarget.username
+        ? {
+            ...u,
+            nombre: editForm.nombre,
+            email: editForm.email,
+            password: editForm.password || u.password,
+            role: editForm.role,
+          }
+        : u
+    );
+    saveStoredUsers(updated);
+    refresh();
+    setEditTarget(null);
+  };
+
+  // ── DELETE ──
+  const handleEliminar = (username: string) => {
+    if (username === "admin") {
+      alert("No puedes eliminar al administrador principal.");
+      return;
+    }
+    const existing = getStoredUsers();
+    saveStoredUsers(existing.filter((u) => u.username !== username));
+    refresh();
+  };
+
+  // ── TOGGLE ESTADO ──
+  const toggleEstado = (username: string) => {
+    const existing = getStoredUsers();
+    const updated = existing.map((u) =>
+      u.username === username
+        ? { ...u, estado: u.estado === "Activo" ? ("Inactivo" as const) : ("Activo" as const) }
+        : u
+    );
+    saveStoredUsers(updated);
+    refresh();
   };
 
   return (
@@ -109,7 +172,9 @@ export function UsuariosForm() {
                 className="pl-10"
               />
             </div>
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+
+            {/* Crear usuario */}
+            <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); setError(""); }}>
               <DialogTrigger asChild>
                 <Button className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
                   <UserPlus className="h-4 w-4" />
@@ -120,17 +185,21 @@ export function UsuariosForm() {
                 <DialogHeader>
                   <DialogTitle>Crear Nuevo Usuario</DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleCrearUsuario} className="space-y-4 mt-4">
+                <form onSubmit={handleCrear} className="space-y-4 mt-2">
+                  {error && (
+                    <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">
+                      {error}
+                    </p>
+                  )}
                   <div className="space-y-2">
                     <Label>Usuario *</Label>
                     <Input
-                      placeholder="Nombre de usuario"
+                      placeholder="Nombre de usuario para login"
                       required
-                      value={nuevoUsuario.usuario}
-                      onChange={(e) => {
-                        const val = e.target.value.toUpperCase();
-                        setNuevoUsuario({ ...nuevoUsuario, usuario: val });
-                      }}
+                      value={nuevoUsuario.username}
+                      onChange={(e) =>
+                        setNuevoUsuario({ ...nuevoUsuario, username: e.target.value.trim() })
+                      }
                     />
                   </div>
                   <div className="space-y-2">
@@ -139,10 +208,9 @@ export function UsuariosForm() {
                       placeholder="Nombre completo"
                       required
                       value={nuevoUsuario.nombre}
-                      onChange={(e) => {
-                        const val = e.target.value.toUpperCase();
-                        setNuevoUsuario({ ...nuevoUsuario, nombre: val });
-                      }}
+                      onChange={(e) =>
+                        setNuevoUsuario({ ...nuevoUsuario, nombre: e.target.value.toUpperCase() })
+                      }
                     />
                   </div>
                   <div className="space-y-2">
@@ -156,27 +224,41 @@ export function UsuariosForm() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Contrasena *</Label>
-                    <Input
-                      type="password"
-                      placeholder="Contrasena"
-                      required
-                      value={nuevoUsuario.password}
-                      onChange={(e) => setNuevoUsuario({ ...nuevoUsuario, password: e.target.value })}
-                    />
+                    <Label>Contraseña *</Label>
+                    <div className="relative">
+                      <Input
+                        type={showPass ? "text" : "password"}
+                        placeholder="Contraseña"
+                        required
+                        value={nuevoUsuario.password}
+                        onChange={(e) =>
+                          setNuevoUsuario({ ...nuevoUsuario, password: e.target.value })
+                        }
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPass(!showPass)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                      >
+                        {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <Label>Rol</Label>
                     <Select
-                      value={nuevoUsuario.rol}
-                      onValueChange={(val) => setNuevoUsuario({ ...nuevoUsuario, rol: val })}
+                      value={nuevoUsuario.role}
+                      onValueChange={(val) =>
+                        setNuevoUsuario({ ...nuevoUsuario, role: val as UserRole })
+                      }
                     >
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="Usuario">Usuario</SelectItem>
-                        <SelectItem value="Admin">Admin</SelectItem>
+                        <SelectItem value="user">Usuario</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -196,7 +278,9 @@ export function UsuariosForm() {
       {/* Tabla de usuarios */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Lista de Usuarios ({usuariosFiltrados.length})</CardTitle>
+          <CardTitle className="text-base">
+            Lista de Usuarios ({usuariosFiltrados.length})
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -206,7 +290,6 @@ export function UsuariosForm() {
                   <TableHead>Usuario</TableHead>
                   <TableHead>Nombre</TableHead>
                   <TableHead>Email</TableHead>
-                  <TableHead className="text-center">Creditos</TableHead>
                   <TableHead className="text-center">Rol</TableHead>
                   <TableHead className="text-center">Estado</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
@@ -214,46 +297,50 @@ export function UsuariosForm() {
               </TableHeader>
               <TableBody>
                 {usuariosFiltrados.map((u) => (
-                  <TableRow key={u.id}>
-                    <TableCell className="font-medium">{u.usuario}</TableCell>
+                  <TableRow key={u.username}>
+                    <TableCell className="font-mono font-medium">{u.username}</TableCell>
                     <TableCell>{u.nombre}</TableCell>
                     <TableCell>{u.email}</TableCell>
                     <TableCell className="text-center">
-                      <span className="font-semibold text-emerald-600">{u.creditos.toLocaleString()}</span>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant={u.rol === "Admin" ? "default" : "secondary"}>
-                        {u.rol}
+                      <Badge variant={u.role === "admin" ? "default" : "secondary"}>
+                        {u.role === "admin" ? "Admin" : "Usuario"}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-center">
-                      <Badge
-                        variant={
-                          u.estado === "Activo"
-                            ? "default"
-                            : u.estado === "Suspendido"
-                            ? "destructive"
-                            : "secondary"
-                        }
-                        className={
-                          u.estado === "Activo"
-                            ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100"
-                            : ""
-                        }
-                      >
-                        {u.estado}
-                      </Badge>
+                      <button onClick={() => toggleEstado(u.username)}>
+                        <Badge
+                          variant={
+                            u.estado === "Activo"
+                              ? "default"
+                              : u.estado === "Suspendido"
+                              ? "destructive"
+                              : "secondary"
+                          }
+                          className={
+                            u.estado === "Activo"
+                              ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                              : "cursor-pointer"
+                          }
+                        >
+                          {u.estado}
+                        </Badge>
+                      </button>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => openEdit(u)}
+                        >
                           <Edit className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 text-red-500 hover:text-red-700"
-                          onClick={() => handleEliminar(u.id)}
+                          onClick={() => handleEliminar(u.username)}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -266,6 +353,78 @@ export function UsuariosForm() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Modal Editar */}
+      <Dialog open={!!editTarget} onOpenChange={(o) => { if (!o) setEditTarget(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Editar Usuario: {editTarget?.username}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleGuardar} className="space-y-4 mt-2">
+            <div className="space-y-2">
+              <Label>Nombre completo *</Label>
+              <Input
+                required
+                value={editForm.nombre}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, nombre: e.target.value.toUpperCase() })
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Email *</Label>
+              <Input
+                type="email"
+                required
+                value={editForm.email}
+                onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Nueva contraseña (dejar vacío para no cambiar)</Label>
+              <div className="relative">
+                <Input
+                  type={showPass ? "text" : "password"}
+                  placeholder="Nueva contraseña"
+                  value={editForm.password}
+                  onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass(!showPass)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                >
+                  {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Rol</Label>
+              <Select
+                value={editForm.role}
+                onValueChange={(val) => setEditForm({ ...editForm, role: val as UserRole })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="user">Usuario</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit" className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+                <Save className="h-4 w-4" /> GUARDAR
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setEditTarget(null)} className="gap-2">
+                <X className="h-4 w-4" /> Cancelar
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -299,7 +458,6 @@ export function BloquearCURPForm() {
 
   return (
     <div className="space-y-6">
-      {/* Formulario para bloquear */}
       <Card>
         <CardHeader>
           <CardTitle className="text-emerald-700">Bloquear CURP</CardTitle>
@@ -326,10 +484,7 @@ export function BloquearCURPForm() {
                 />
               </div>
             </div>
-            <Button
-              type="submit"
-              className="bg-red-600 hover:bg-red-700 text-white gap-2"
-            >
+            <Button type="submit" className="bg-red-600 hover:bg-red-700 text-white gap-2">
               <Shield className="h-4 w-4" />
               BLOQUEAR CURP
             </Button>
@@ -337,7 +492,6 @@ export function BloquearCURPForm() {
         </CardContent>
       </Card>
 
-      {/* Lista de CURPs bloqueadas */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
@@ -346,9 +500,7 @@ export function BloquearCURPForm() {
         </CardHeader>
         <CardContent>
           {curpBloqueadas.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">
-              No hay CURPs bloqueadas
-            </p>
+            <p className="text-center text-muted-foreground py-8">No hay CURPs bloqueadas</p>
           ) : (
             <div className="overflow-x-auto">
               <Table>

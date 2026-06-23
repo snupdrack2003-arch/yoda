@@ -247,3 +247,106 @@ export function NumeroSeguroForm() {
     </Card>
   );
 }
+
+export function ActaNacimientoCURPForm() {
+  const [loading, setLoading] = React.useState(false);
+  const [curp, setCurp] = React.useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setTimeout(() => setLoading(false), 2000);
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-emerald-700">ACTA DE NACIMIENTO</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="curp-acta">
+              CURP <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="curp-acta"
+              placeholder="Introduce la CURP"
+              required
+              maxLength={18}
+              value={curp}
+              onChange={(e) => setCurp(e.target.value.toUpperCase())}
+            />
+          </div>
+          <div className="flex gap-3">
+            <Button
+              type="submit"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-8"
+              disabled={loading}
+            >
+              {loading ? "GENERANDO..." : "Generar documento"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCurp("")}
+            >
+              Limpiar
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function LocalizacionIDCIFForm() {
+  const [loading, setLoading] = React.useState(false);
+  const [idcif, setIdcif] = React.useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setTimeout(() => setLoading(false), 2000);
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-emerald-700">LOCALIZACIÓN DE IDCIF</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="idcif">
+              IDCIF <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="idcif"
+              placeholder="Introduce el IDCIF"
+              required
+              value={idcif}
+              onChange={(e) => setIdcif(e.target.value.toUpperCase())}
+            />
+          </div>
+          <div className="flex gap-3">
+            <Button
+              type="submit"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-8"
+              disabled={loading}
+            >
+              {loading ? "LOCALIZANDO..." : "Localizar IDCIF"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIdcif("")}
+            >
+              Limpiar
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
