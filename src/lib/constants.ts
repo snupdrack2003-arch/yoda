@@ -164,7 +164,10 @@ export type PageId =
   | "acta-nacimiento"
   | "acta-nacimiento-curp"
   | "localizacion-idcif"
-  | "numero-seguro";
+  | "numero-seguro"
+  | "acta-matrimonio"
+  | "acta-divorcio"
+  | "acta-defuncion";
 
 export interface MenuItem {
   id: PageId;
@@ -192,6 +195,9 @@ export const DOCUMENTOS_MENU: MenuItem[] = [
   { id: "rfc-curp", label: "RFC CON CURP", icon: "FilePlus" },
   { id: "acta-nacimiento", label: "ACTA NACIMIENTO", icon: "FilePlus" },
   { id: "acta-nacimiento-curp", label: "ACTA NACIMIENTO (CURP)", icon: "FilePlus" },
+  { id: "acta-matrimonio", label: "ACTA MATRIMONIO", icon: "FilePlus" },
+  { id: "acta-divorcio", label: "ACTA DIVORCIO", icon: "FilePlus" },
+  { id: "acta-defuncion", label: "ACTA DEFUNCION", icon: "FilePlus" },
   { id: "localizacion-idcif", label: "LOCALIZACION IDCIF", icon: "FilePlus" },
   { id: "numero-seguro", label: "NUMERO DE SEGURO", icon: "FilePlus" },
 ];

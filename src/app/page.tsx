@@ -9,6 +9,7 @@ import { AntecedentesPenalesForm, CertificadoCovidForm } from "@/components/form
 import { RecetaIMSSForm, IncapacidadIMSSForm } from "@/components/forms/imss";
 import { ConstanciaFiscalForm, ConstanciaFiscalCURPForm } from "@/components/forms/rfc";
 import { ActaNacimientoForm, NumeroSeguroForm, ActaNacimientoCURPForm, LocalizacionIDCIFForm } from "@/components/forms/actas-nss";
+import { ActaMatrimonioForm, ActaDivorcioForm, ActaDefuncionForm } from "@/components/forms/actas-civiles";
 import { UsuariosForm, BloquearCURPForm } from "@/components/forms/usuarios";
 import { LoginPage } from "@/components/login";
 import { useAuth } from "@/lib/auth";
@@ -32,6 +33,9 @@ const PAGE_TITLES: Record<PageId, string> = {
   "rfc-curp": "RFC CON CURP",
   "acta-nacimiento": "Acta de Nacimiento",
   "acta-nacimiento-curp": "Acta de Nacimiento",
+  "acta-matrimonio": "Acta de Matrimonio",
+  "acta-divorcio": "Acta de Divorcio",
+  "acta-defuncion": "Acta de Defunción",
   "localizacion-idcif": "Localización de IDCIF",
   "numero-seguro": "Numero de Seguro Social",
 };
@@ -118,6 +122,12 @@ function PageContent({
       return <ActaNacimientoForm />;
     case "acta-nacimiento-curp":
       return <ActaNacimientoCURPForm />;
+    case "acta-matrimonio":
+      return <ActaMatrimonioForm />;
+    case "acta-divorcio":
+      return <ActaDivorcioForm />;
+    case "acta-defuncion":
+      return <ActaDefuncionForm />;
     case "localizacion-idcif":
       return <LocalizacionIDCIFForm />;
     case "numero-seguro":
